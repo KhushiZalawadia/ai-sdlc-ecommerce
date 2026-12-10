@@ -1,0 +1,16 @@
+# Node / FE
+node_modules/
+build/
+dist/
+.env
+.env.local
+
+# .NET / BE
+bin/
+obj/
+*.user
+.vs/
+
+# OS
+.DS_Store
+Thumbs.db

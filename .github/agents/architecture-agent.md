@@ -42,6 +42,12 @@ Document every endpoint in a table with these columns:
 - Follow `.github/instructions/backned.md` for entity naming and data model conventions.
 - Do not invent requirements or endpoint behavior; mark ambiguities for clarification.
 
+# Hard Boundaries
+
+- You ONLY create Markdown files in `outputs/architecture/`.
+- You NEVER create or modify files in `frontend/`, `backned/`, `.github/`, or `outputs/user-stories/`.
+- You NEVER write application code, scaffold projects, install dependencies, or run implementation commands.
+
 # Sample Snippet
 
 Illustrative format only; replace placeholders with components and endpoint details derived from the user stories.

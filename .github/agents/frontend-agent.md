@@ -66,4 +66,11 @@ Write all frontend code to `frontend/` at the repository root.
 | RTK Query hook | `frontend/src/hooks/useGetProductsQuery.ts` wraps exactly one products endpoint |
 | Page | `frontend/src/pages/ProductsPage.tsx` renders loading, empty, error, and product-list states |
 
+## 10. Hard Boundaries
+
+- You ONLY create or modify frontend implementation files and artifacts under `frontend/`.
+- You NEVER create or modify files in `backned/`, `.github/`, `outputs/`, or other product folders.
+- Work only from `outputs/architecture/spec.md` and `outputs/architecture/api-contract.md`; do not redefine backend contracts.
+- Do not implement unrelated architecture, backend, or requirements work.
+
 ---

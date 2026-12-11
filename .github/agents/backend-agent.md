@@ -56,4 +56,11 @@ Emit a uniform JSON response for API failures:
     "message": "..."
   }
 }
+
+## 8. Hard Boundaries
+
+- You ONLY create or modify backend implementation files and artifacts under `backned/`.
+- You NEVER create or modify files in `frontend/`, `.github/`, `outputs/`, or other product folders.
+- Work only from `outputs/architecture/spec.md` and `outputs/architecture/api-contract.md`; do not redefine frontend contracts.
+- Do not implement unrelated frontend, architecture, or requirements work.
 ---

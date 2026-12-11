@@ -30,6 +30,19 @@ This repository is a demo ecommerce application built through an AI-driven SDLC,
 | frontend-agent → Test phase | Frontend code in `frontend/` and Markdown results in `outputs/test-results/` |
 | backned-agent → Test phase | Backend code in `backned/` and Markdown results in `outputs/test-results/` |
 
+# Agent Ownership and Phase Boundaries
+
+- Run exactly one agent phase at a time. Do not activate implementation agents before their required artifacts exist.
+- `ba-agent` is requirements-only: write only `.md` files under `outputs/user-stories/`.
+- `architecture-agent` is architecture-only: write only `.md` files under `outputs/architecture/`.
+- `frontend-agent` is frontend-only: write only implementation and test artifacts under `frontend/`.
+- `backned-agent` is backend-only: write only implementation and test artifacts under `backned/`.
+- No agent may create or modify files outside its assigned output root.
+- No agent may scaffold, edit, or install dependencies in another agent's output root.
+- Never create `.github/`, `outputs/`, `frontend/`, or `backned/` as a side effect of running an unrelated agent.
+- A request for implementation does not authorize the BA agent or architecture agent to write code or scaffold projects.
+- Before handing off, verify that the producer wrote only within its assigned output root.
+
 # Global Conventions
 
 - Name Markdown artifacts with lowercase kebab-case and the `.md` extension.

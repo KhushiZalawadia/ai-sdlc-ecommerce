@@ -1,33 +1,41 @@
-# Kartly Header Placeholders
+# Kartly Header and Footer
 
 ## Scope
 
-This iteration defines the static Kartly header as a standalone UI unit that a landing page can mount. It covers the header placeholders only; it does not add visible or working navigation, search behavior, account behavior, or API integration.
+This iteration defines the static Kartly header and footer rendered on the website. Both are client-side UI components mounted by the landing page. They display the content specified by the user stories and do not load content from an API or provide navigation behavior.
 
 ## Components
 
 | Component | Responsibility | Interactions |
 |---|---|---|
-| `KartlyHeader` | Render the static brand, category, search, and shopping-tool placeholders from the supplied design. | Mounted by the landing page; makes no API requests and provides no navigation behavior. |
-| `LandingPage` | Provide the page context and mount the standalone header. | Renders `KartlyHeader`. |
+| `LandingPage` | Provide the page context and mount the header and footer. | Renders `KartlyHeader` and `KartlyFooter`; makes no API requests for either component. |
+| `KartlyHeader` | Render the static brand, category, search, and shopping-tool placeholders defined by the header story. | Mounted by `LandingPage`; placeholders do not navigate or call an API. |
+| `KartlyFooter` | Render the static shopping and useful-link labels, customer policies, app badges, social icons, guarantee and return notices, popular searches, and bottom notices defined by the footer story. Adapt the layout to desktop, tablet, and mobile screen sizes. | Mounted by `LandingPage`; footer text items, app badges, and social icons have no destinations and do not navigate or call an API. |
 
 ## Data Model
 
-There is no persisted data model for this iteration. The header displays static design content; it does not read or write entities, require database tables, or maintain server-side state.
+There is no persisted data model for these components. Header and footer content is static presentation content; there are no entities, database tables, relationships, or server-side state. Consequently, PostgreSQL keys, timestamps, and persistence constraints do not apply.
+
+Footer content includes the labels and notices specified in the story, including the online shopping and useful links groups, customer policies, app-store badges, social icons, the original-product and 14-day-return notices, popular-search items, contact notice, copyright notice, and company attribution. These are rendered without attaching destinations to the footer items. Social icons should visually match the design reference and follow the website's established icon conventions.
 
 ## Traceability
 
 | Scenario | Component | Endpoint |
 |---|---|---|
-| `Kartly header placeholders — View the header placeholder layout` | `KartlyHeader` | None — static UI scope; no API endpoint this round. |
+| `Kartly header placeholders — View the header placeholder layout` | `KartlyHeader` | None — static UI; no API endpoint is required. |
+| `Website footer — View footer information` | `KartlyFooter` | None — static UI; no API endpoint is required. |
+| `Website footer — Footer items do not navigate` | `KartlyFooter` | None — static UI; no API endpoint is required. |
+| `Website footer — View the footer on different device sizes` | `KartlyFooter` | None — static UI; no API endpoint is required. |
 
 ## Main Flow
 
 ```mermaid
 flowchart LR
+    Visitor --> LandingPage
     LandingPage --> KartlyHeader
-    KartlyHeader --> Brand["K logo placeholder"]
-    KartlyHeader --> Categories["MEN · WOMEN · KIDS · HOME · BEAUTY · GENZ · STUDIO + NEW"]
-    KartlyHeader --> Search["Search placeholder"]
-    KartlyHeader --> Tools["Profile · Wishlist · Bag placeholders"]
+    LandingPage --> KartlyFooter
+    KartlyHeader --> HeaderContent["Static header placeholders"]
+    KartlyFooter --> FooterContent["Static footer content"]
+    KartlyHeader -. "no API calls" .-> NoAPI["No backend endpoint"]
+    KartlyFooter -. "no API calls" .-> NoAPI
 ```

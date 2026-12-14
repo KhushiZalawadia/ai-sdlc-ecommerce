@@ -2,7 +2,6 @@ import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SearchIcon from "@mui/icons-material/Search";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
-// @ts-expect-error TypeScript may not have declarations for SCSS side-effect imports.
 import "./KartlyHeader.scss";
 
 const categories = ["MEN", "WOMEN", "KIDS", "HOME", "BEAUTY", "GENZ"];

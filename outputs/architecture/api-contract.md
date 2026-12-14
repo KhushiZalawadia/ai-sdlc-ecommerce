@@ -1,6 +1,6 @@
-# Kartly Header API Contract
+# Kartly Header and Footer API Contract
 
-No API endpoints are in scope for this static header iteration. The landing page mounts the standalone header UI component; header content is static and none of its placeholders triggers navigation or a request.
+No API contract is required for the header or footer in this iteration. Their content is static, is rendered by the client, and requires no server data or state. Footer text items, app badges, and social icons have no destinations and do not navigate.
 
 | Endpoint | Method | Path | Auth | Request | Response | Errors |
 |---|---|---|---|---|---|---|

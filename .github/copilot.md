@@ -49,6 +49,7 @@ This repository is a demo ecommerce application built through an AI-driven SDLC,
 - Keep `.github/` for metadata only: instructions and agent definitions; never put application code there.
 - Keep frontend code in top-level `frontend/`, backend code in top-level `backned/`, and generated artifacts in `outputs/`.
 - Use `type(scope): imperative summary` commit messages, such as `feat(cart): add quantity updates`.
+- Frontend is TypeScript: source files are .ts or .tsx, styles are .scss.
 
 # Guardrails
 

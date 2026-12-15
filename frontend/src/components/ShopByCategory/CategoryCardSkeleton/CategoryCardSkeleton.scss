@@ -1,0 +1,65 @@
+.category-card-skeleton {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 6px;
+  background: #e5e7eb;
+}
+
+.category-card-skeleton__image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
+  background-color: #d9dde2;
+  transform: none;
+}
+
+.category-card-skeleton__content {
+  display: flex;
+  min-height: 82px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background-color: #eef0f2;
+}
+
+.category-card-skeleton__line {
+  height: 18px;
+  border-radius: 2px;
+  background-color: #d9dde2;
+  transform: none;
+}
+
+.category-card-skeleton__line--name {
+  width: 72%;
+}
+
+.category-card-skeleton__line--discount {
+  width: 84%;
+  height: 22px;
+}
+
+.category-card-skeleton__line--action {
+  width: 55%;
+}
+
+@media (max-width: 599px) {
+  .category-card-skeleton {
+    padding: 4px;
+  }
+
+  .category-card-skeleton__content {
+    min-height: 72px;
+    gap: 2px;
+  }
+
+  .category-card-skeleton__line {
+    height: 15px;
+  }
+
+  .category-card-skeleton__line--discount {
+    height: 19px;
+  }
+}

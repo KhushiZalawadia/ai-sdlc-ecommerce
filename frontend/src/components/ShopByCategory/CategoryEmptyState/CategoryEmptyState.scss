@@ -1,0 +1,34 @@
+.category-empty-state {
+  display: flex;
+  min-height: 1172px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #fff;
+  text-align: center;
+}
+
+.category-empty-state__message {
+  margin: 0;
+  color: #5f626b;
+  font-size: 16px;
+}
+
+@media (max-width: 1199px) {
+  .category-empty-state {
+    min-height: 1848px;
+  }
+}
+
+@media (max-width: 899px) {
+  .category-empty-state {
+    min-height: 2156px;
+  }
+}
+
+@media (max-width: 599px) {
+  .category-empty-state {
+    min-height: 2736px;
+    padding: 18px;
+  }
+}

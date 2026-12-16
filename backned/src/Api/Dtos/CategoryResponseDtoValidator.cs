@@ -6,6 +6,7 @@ public sealed class CategoryResponseDtoValidator : AbstractValidator<CategoryRes
 {
     public CategoryResponseDtoValidator()
     {
+        RuleFor(category => category.Id).NotEmpty();
         RuleFor(category => category.Name).NotEmpty();
         RuleFor(category => category.Image).NotEmpty();
         RuleFor(category => category.Discount)

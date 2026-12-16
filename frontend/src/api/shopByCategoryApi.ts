@@ -2,6 +2,7 @@ import { createApi } from "@reduxjs/toolkit/query/react";
 import axiosBaseQuery from "./axiosBaseQuery";
 
 export interface ShopCategory {
+  id: string;
   name: string;
   image: string;
   discount?: string;
@@ -35,7 +36,6 @@ export const shopByCategoryApi = createApi({
         method: "get",
       }),
       transformResponse: (response: unknown) => {
-        console.log("$$$$$",response);
         if (!isShopCategoryList(response)) {
           throw new Error("Category API returned an invalid response.");
         }

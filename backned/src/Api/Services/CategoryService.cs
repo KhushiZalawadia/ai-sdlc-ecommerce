@@ -1,4 +1,4 @@
-using FluentValidation;
+    using FluentValidation;
 using Kartly.Api.Dtos;
 using Kartly.Api.Repositaries;
 
@@ -17,6 +17,7 @@ public sealed class CategoryService(
         {
             var item = new CategoryResponseDto
             {
+                Id = category.Id.ToString(),
                 Name = category.Name,
                 Image = category.ImageUrl,
                 Discount = category.DiscountText

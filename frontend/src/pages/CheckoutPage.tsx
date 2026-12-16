@@ -9,7 +9,7 @@ import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import { useCallback, useEffect, useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { shopByBagApi, useGetBagQuery } from "../api/shopByBagApi";
 import CheckoutBagItem from "../components/Bag/CheckoutBagItem";
 import CheckoutStageBar from "../components/Bag/CheckoutStageBar";
@@ -42,10 +42,11 @@ function formatPrice(price: number, currency: string): string {
 
 function CheckoutPage() {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const bag = useAppSelector(selectBagState);
   const accessToken = useAppSelector(selectAccessToken);
   const user = useAppSelector(selectAuthUser);
-  const ownerId = accessToken !== null && user !== null ? user.id : null;
+  const ownerId = accessToken !== null && user !== null ? user.userId : null;
   const isHydrating = !bag.isHydrated || bag.ownerId !== ownerId;
   const shouldLoadServerBag =
     accessToken !== null && user !== null && !isHydrating;
@@ -54,7 +55,7 @@ function CheckoutPage() {
     isError: isServerError,
     isFetching,
     refetch,
-  } = useGetBagQuery(user?.id ?? "", {
+  } = useGetBagQuery(user?.userId ?? "", {
     skip: !shouldLoadServerBag,
     refetchOnMountOrArgChange: true,
   });
@@ -118,7 +119,7 @@ function CheckoutPage() {
         dispatch(
           shopByBagApi.util.updateQueryData(
             "getBag",
-            user.id,
+            user.userId,
             (draft) => {
               draft.items = draft.items.filter(
                 (item) => !lineIdSet.has(item.id),
@@ -355,7 +356,7 @@ function CheckoutPage() {
               ))}
             </Box>
 
-            {accessToken === null ? (
+            {user === null ? (
               <Box className="checkout-page__login-banner">
                 <Box className="checkout-page__login-avatars" aria-hidden="true">
                   <Avatar>Ka</Avatar>
@@ -365,7 +366,10 @@ function CheckoutPage() {
                 <Typography component="p">
                   Login to see items from your existing bag and wishlist.
                 </Typography>
-                <Button type="button" disabled>
+                <Button
+                  type="button"
+                  onClick={() => navigate("/login?returnTo=%2Fcheckout")}
+                >
                   Login Now
                 </Button>
               </Box>

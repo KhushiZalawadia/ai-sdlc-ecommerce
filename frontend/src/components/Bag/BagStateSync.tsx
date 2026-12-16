@@ -27,11 +27,11 @@ function BagStateSync() {
   const bag = useAppSelector(selectBagState);
   const accessToken = useAppSelector(selectAccessToken);
   const user = useAppSelector(selectAuthUser);
-  const ownerId = accessToken !== null && user !== null ? user.id : null;
+  const ownerId = accessToken !== null && user !== null ? user.userId : null;
   const isReady = bag.isHydrated && bag.ownerId === ownerId;
   const shouldLoadServerBag =
     accessToken !== null && user !== null && isReady;
-  const { currentData } = useGetBagQuery(user?.id ?? "", {
+  const { currentData } = useGetBagQuery(user?.userId ?? "", {
     skip: !shouldLoadServerBag,
     refetchOnMountOrArgChange: true,
   });
@@ -48,13 +48,13 @@ function BagStateSync() {
     const response: BagResponse = currentData;
     dispatch(
       replaceBagFromServer({
-        ownerId: user.id,
+        ownerId: user.userId,
         response,
       }),
     );
 
     try {
-      writeBagLines(user.id, response.items);
+      writeBagLines(user.userId, response.items);
       dispatch(setPersistenceError(null));
     } catch (error) {
       dispatch(setPersistenceError(getStorageErrorMessage(error)));

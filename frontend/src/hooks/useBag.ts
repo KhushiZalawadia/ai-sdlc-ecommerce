@@ -74,7 +74,7 @@ export function useBag() {
   const user = useAppSelector(selectAuthUser);
   const [addBagItem, mutation] = useAddBagItemMutation();
   const [isLocallyAdding, setIsLocallyAdding] = useState(false);
-  const ownerId = accessToken !== null && user !== null ? user.id : null;
+  const ownerId = accessToken !== null && user !== null ? user.userId : null;
   const isReady = bag.isHydrated && bag.ownerId === ownerId;
 
   const addProduct = async (

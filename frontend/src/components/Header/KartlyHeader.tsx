@@ -9,7 +9,11 @@ import "./KartlyHeader.scss";
 
 const categories = ["MEN", "WOMEN", "KIDS", "HOME", "BEAUTY", "GENZ"];
 
-function KartlyHeader() {
+interface KartlyHeaderProps {
+  showProfile?: boolean;
+}
+
+function KartlyHeader({ showProfile = true }: KartlyHeaderProps) {
   const itemCount = useAppSelector(selectBagItemCount);
 
   return (
@@ -35,10 +39,16 @@ function KartlyHeader() {
         </div>
 
         <div className="kartly-header__tools" aria-label="Shopping tools">
-          <div className="kartly-header__tool">
-            <PersonOutlineIcon aria-hidden="true" />
-            <span>Profile</span>
-          </div>
+          {showProfile ? (
+            <RouterLink
+              to="/login"
+              className="kartly-header__tool kartly-header__profile-link"
+              aria-label="Log in"
+            >
+              <PersonOutlineIcon aria-hidden="true" />
+              <span>Profile</span>
+            </RouterLink>
+          ) : null}
           <div className="kartly-header__tool">
             <FavoriteBorderIcon aria-hidden="true" />
             <span>Wishlist</span>

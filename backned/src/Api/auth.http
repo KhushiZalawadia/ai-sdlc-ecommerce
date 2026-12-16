@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:5000
+
+### Successful login (apply users migration and development seed first)
+POST {{baseUrl}}/api/v1/auth/Login
+Content-Type: application/json
+
+{
+  "email": "test@kartly.dev",
+  "password": "test1234"
+}
+
+### Wrong password (same generic 401 as an unknown email)
+POST {{baseUrl}}/api/v1/auth/Login
+Content-Type: application/json
+
+{
+  "email": "test@kartly.dev",
+  "password": "wrong-password"
+}
+
+### Malformed email (400)
+POST {{baseUrl}}/api/v1/auth/Login
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "test1234"
+}

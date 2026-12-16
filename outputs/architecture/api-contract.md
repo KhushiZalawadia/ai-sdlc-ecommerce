@@ -269,7 +269,45 @@ No error response contains database details, stack traces, or a success-shaped p
 
 - The repository retrieves the product and joins `Category.name` in one bounded query. It performs no per-field or per-option queries and maps the result to `ProductResponseDto` only.
 
-## Add to Bag and Bag Review — Option B
+## Login
+
+The login endpoint verifies existing-user credentials and returns a public user profile. This endpoint is anonymous by design and does not issue a token or create a backend session. The brief spells the path as `/api/v1/auth/Login`; the canonical path below uses lowercase to follow the repository's route naming convention.
+
+| Endpoint | Method | Path | Auth | Request | Response | Errors |
+|---|---|---|---|---|---|---|
+| Existing-user login | POST | `/api/v1/auth/login` | No authentication; this is the credential-verification endpoint. | JSON body `{ "email": "STRING", "password": "STRING" }`. Both fields are required; malformed email shape or missing fields return 400. | `200 OK` with `{ "userId": "GUID", "name": "STRING", "email": "STRING" }`. Password, password hash, and token are never returned. | `400` malformed input; `401` generic invalid credentials. Both use `{ "error": { "code": "STRING", "message": "STRING" } }`. |
+
+### Request Shape
+
+| Field | Type | Required | Nullable | Notes |
+|---|---|---|---|---|
+| `email` | string | Yes | No | Must have a valid email shape. |
+| `password` | string | Yes | No | Submitted credential; never logged or returned. |
+
+### Success Response Shape
+
+| Field | Type | Required | Nullable | Notes |
+|---|---|---|---|---|
+| `userId` | Guid string | Yes | No | Existing user's UUID. |
+| `name` | string | Yes | No | User's public display name. |
+| `email` | string | Yes | No | User's email. |
+
+### Errors
+
+| Status | When | Body / invariant |
+|---|---|---|
+| 400 | Missing email/password or email is not a valid email shape. Credential lookup is not performed. | `{ "error": { "code": "INVALID_REQUEST", "message": "STRING" } }` |
+| 401 | Email is unknown or password does not match. Both cases return the same status, code, and generic message; neither reveals which credential was incorrect. | `{ "error": { "code": "INVALID_CREDENTIALS", "message": "STRING" } }` |
+
+The endpoint returns no user data for rejected credentials. Unexpected server errors use the repository's existing global error handling; no additional login-specific error contract is introduced here.
+
+### Frontend Session Boundary
+
+The successful response is persisted by the FE as `{ userId, name, email }` in local storage. This is not a backend session and does not authorize requests. No token, refresh operation, or authenticated endpoint is part of this login contract.
+
+## Add to Bag and Bag Review — Option B (Prior Proposal; Not Active for Current Build)
+
+> **Status:** The current Login brief says the bag is FE-only. The Option B bag endpoints and persistence design below are retained for traceability of the earlier Add to Bag proposal and are not active endpoints for this build. Align the Add to Bag source story before implementation.
 
 Authenticated customers use the BE-persisted bag API. Guest bags remain FE-only; guests do not call either endpoint. Both endpoints require a valid JWT bearer token with the `customer` role. The customer identity is taken from the validated token, never from request JSON.
 

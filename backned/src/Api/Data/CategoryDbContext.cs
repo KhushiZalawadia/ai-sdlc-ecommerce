@@ -7,6 +7,7 @@ public sealed class CategoryDbContext(DbContextOptions<CategoryDbContext> option
 {
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -52,6 +53,45 @@ public sealed class CategoryDbContext(DbContextOptions<CategoryDbContext> option
             .HasColumnName("updated_at")
             .HasColumnType("timestamp with time zone")
             .IsRequired();
+
+        var user = modelBuilder.Entity<User>();
+
+        user.ToTable("users");
+
+        user.HasKey(item => item.Id);
+        user.Property(item => item.Id)
+            .HasColumnName("id")
+            .HasColumnType("uuid")
+            .ValueGeneratedNever();
+
+        user.Property(item => item.Name)
+            .HasColumnName("name")
+            .HasColumnType("text")
+            .IsRequired();
+
+        user.Property(item => item.Email)
+            .HasColumnName("email")
+            .HasColumnType("text")
+            .IsRequired();
+
+        user.Property(item => item.Password)
+            .HasColumnName("password")
+            .HasColumnType("text")
+            .IsRequired();
+
+        user.Property(item => item.CreatedAt)
+            .HasColumnName("created_at")
+            .HasColumnType("timestamp with time zone")
+            .IsRequired();
+
+        user.Property(item => item.UpdatedAt)
+            .HasColumnName("updated_at")
+            .HasColumnType("timestamp with time zone")
+            .IsRequired();
+
+        user.HasIndex(item => item.Email)
+            .IsUnique()
+            .HasDatabaseName("ux_users_email");
 
         var product = modelBuilder.Entity<Product>();
 

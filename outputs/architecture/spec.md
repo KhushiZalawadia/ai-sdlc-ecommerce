@@ -2,20 +2,20 @@
 
 ## Scope
 
-This specification covers the Kartly header and footer, category and product browsing, product details, and the Add to Bag and bag-review capability. The header and footer are part of the shared application shell on all routes. Header and footer content remains static except that the Bag placeholder displays the live bag item count described below.
+This specification covers the Kartly header and footer, category and product browsing, product details, bag review, and existing-user login. The route-aware application shell normally renders the shared header and footer; `/checkout` omits both, while `/login` renders the header without the footer. Header and footer content remains static except that the Bag control displays the live bag item count described below.
 
 ## Components
 
 | Component | Responsibility | Interactions |
 |---|---|---|
-| `AppShell` | Provide the shared page frame and mount the header, routed page, and footer. | Wraps all routes; supplies shared Redux state to the header and bag components. |
+| `AppShell` | Provide the route-aware page frame and mount the shared header, routed page, and footer where applicable. | Wraps all routes; supplies shared Redux state; omits both global header and footer on `/checkout`, and omits the footer on `/login`. |
 | `LandingPage` | Render the landing-page content inside the shared shell. | Mounted by `AppShell`; requests category data through `CategoryService`. |
 | `KartlyHeader` | Render the brand, category, search, and shopping-tool placeholders; display the bag item count. | Mounted by `AppShell`; reads `BagStateService`'s item-count selector. The Bag placeholder remains non-navigating unless a separate story changes that behavior. |
 | `KartlyFooter` | Render the static shopping and useful-link labels, customer policies, app badges, social icons, guarantee and return notices, popular searches, and bottom notices. Adapt the layout to desktop, tablet, and mobile screen sizes. | Mounted by `AppShell`; footer text items, app badges, and social icons have no destinations and do not navigate or call an API. |
 
 ## Data Model
 
-Header and footer content is static presentation content, with the exception of the Bag counter, which reads the shared bag state defined in the Add to Bag capability below. The header and footer have no independent persisted model.
+Header and footer content is static presentation content, with the exception of the Bag counter, which reads the shared bag state defined in the Add to Bag capability below. The header and footer have no independent persisted model. The Login capability adds a `User` persistence model and a minimal frontend-only customer profile session; it does not create a backend session or token.
 
 Footer content includes the labels and notices specified in the story, including the online shopping and useful links groups, customer policies, app-store badges, social icons, the original-product and 14-day-return notices, popular-search items, contact notice, copyright notice, and company attribution. These are rendered without attaching destinations to the footer items. Social icons should visually match the design reference and follow the website's established icon conventions.
 
@@ -36,6 +36,8 @@ flowchart LR
     AppShell --> KartlyHeader
     AppShell --> LandingPage
     AppShell --> KartlyFooter
+    AppShell --> LoginPage
+    AppShell --> CheckoutPage
     KartlyHeader --> HeaderContent["Static header placeholders"]
     KartlyFooter --> FooterContent["Static footer content"]
     KartlyHeader -. "no API calls" .-> NoAPI["No backend endpoint"]
@@ -49,6 +51,16 @@ flowchart LR
     CategoryService --> CategoryController
     CategoryController --> CategoryRepository
     CategoryRepository --> CategoryEntity
+    CheckoutPage -->|"Login Now: /login?returnTo=/checkout"| LoginPage
+    LoginPage --> AuthApi
+    AuthApi --> AuthController
+    AuthController --> AuthService
+    AuthService --> UserRepository
+    UserRepository --> UserTable["Postgres users"]
+    AuthService -->|"200 user DTO or generic 401"| AuthController
+    LoginPage -->|"Store minimal profile"| BrowserStorage["FE localStorage"]
+    LoginPage -->|"returnTo=/checkout"| CheckoutPage
+    LoginPage -->|"no returnTo"| LandingPage
 ```
 
 ## Shop by Category
@@ -516,7 +528,9 @@ flowchart LR
 
 This iteration adds **no new product rows**. The implementation changes only the products schema by adding the `description` column, performs one update to populate 440 existing descriptions, adds a read-only product-detail endpoint plus a DTO and repository/service/controller wiring, and adds the React detail page and detail-query module.
 
-## Add to Bag, Bag Counter, and Bag Review
+## Add to Bag, Bag Counter, and Bag Review — Prior Option B Proposal
+
+> **Status:** This section preserves the earlier BE-persisted bag proposal for traceability. The current Login brief states that the bag is FE-only; therefore the Option B persistence and endpoint details below are not active for this build. The source Add to Bag story is outside this architecture-document update and should be aligned before implementation.
 
 ### Capability Summary
 
@@ -746,3 +760,169 @@ New elements are bag state/persistence, per-product option validation, bag APIs 
 - Should two lines for the same product with different selected options be separate bag lines? The current story only confirms quantity increment for an identical selected variant.
 - What should `/bag` display when opened directly with an empty bag?
 - Does the story's "Filter action" refer to selecting colour/size chips, or is a separate detail-page filter intended?
+
+## Login Page
+
+### Capability Summary
+
+The Login capability lets an existing Kartly customer submit an email and password for verification against the `users` table. On success, the API returns only the user's Guid, name, and email; the frontend persists that minimal profile in local storage and routes the customer back to `/checkout` when arriving through checkout's Login Now action, or to the landing page after direct navigation. This build does not issue tokens or create a backend session.
+
+### Scope
+
+**In scope**
+
+- `GET /login` renders the shared site header, no footer, a gradient `Kartly stylishlisy` wordmark, email and password fields, and a themed Login button.
+- Client-side required-field and email-shape validation; invalid values are not submitted.
+- Loading state and disabled submit button while the login request is in flight.
+- Existing-user credential verification through the API and a generic invalid-credentials response.
+- Minimal `{ userId, name, email }` frontend session in local storage and the specified post-login redirect.
+- A development-only existing-user seed path sufficient to exercise login; no production credential values are committed.
+
+**Out of scope**
+
+- Registration, password reset, social login, email verification, logout, token issuance/refresh, backend sessions, and authenticated API authorization.
+- Payment, checkout order processing, account management, or changing the checkout page's bag contents.
+- New user-facing API operations beyond login.
+
+### Assumptions
+
+- Login is for existing users only. No user is automatically registered by this endpoint.
+- A single manual development-only user row is provisioned outside production to test successful login.
+- The checkout action passes the internal return marker `returnTo=/checkout`; direct visits omit it. Only this known in-app destination is used.
+- The frontend route for the landing page is `/`.
+- The token `stylishlisy` is preserved exactly in the wordmark template and is filled at runtime; its value before authentication is unresolved.
+- Login API requests use the existing relative `/api` Vite proxy and HTTPS API transport.
+- Email and password are required strings; the email must have a valid email shape. No further length or normalization rule is specified by the stories.
+
+### Non-Functional Needs
+
+- The API returns the same HTTP status and generic error body for an unknown email and a wrong password, preventing user enumeration through response content.
+- Passwords and submitted credentials are never logged or returned; the response contains no password, hash, or token.
+- The endpoint is public because it is the credential-verification operation. No other API endpoint is made authenticated by this feature.
+- The FE stores only `{ userId, name, email }` in local storage. This client-side profile is not proof of identity and must not be trusted by future protected API operations.
+- No numeric latency or availability target is specified; retain existing API operational expectations.
+
+### Session Decision
+
+**Chosen option: Option A, frontend-only session.** After a successful login, the FE stores `{ userId, name, email }` in local storage and hydrates the Redux auth state from that value on page load. This is consistent with the login brief's no-token/no-refresh requirement and the current FE-only bag context, while avoiding a token or backend session contract that is not part of this build. The stored profile is only a UI session marker; any future server-authorized operation requires a real server-verifiable session or token before it can rely on the logged-in identity.
+
+### Components
+
+| Component | Responsibility | Interactions |
+|---|---|---|
+| `AppShell` | Render the shared site header on `/login` and omit the footer for that route. | Hosts `LoginPage`; uses the existing route-aware shell and shared theme. |
+| `LoginPage` | Render and validate the form, loading state, inline errors, and successful redirect. | Reads `returnTo`; calls `useLoginMutation`; dispatches the returned profile to `AuthSlice` and local storage. |
+| `authApi` / `useLoginMutation` | Send login credentials and map the endpoint response and errors to the FE. | Sends relative `POST /api/v1/auth/login` through the Vite `/api` proxy. |
+| `AuthSlice` | Hold the minimal frontend-only user profile. | Hydrates from and persists to local storage; contains no access token. |
+| `LoginRequestValidator` | Reject missing credentials and malformed email before credential verification. | Validates `LoginRequestDto`; produces HTTP 400 for malformed API input. |
+| `AuthController` | Expose the public login endpoint and map service outcomes to HTTP responses. | Accepts `LoginRequestDto`; delegates to `AuthService`; returns only the public user response. |
+| `AuthService` | Verify an existing user's credentials and apply the generic invalid-credentials result. | Uses `UserRepository`; does not create users or sessions. |
+| `UserRepository` | Retrieve the matching user record for credential verification. | Reads the `users` table in Postgres by email. |
+| `LoginResponseDto` | Define the safe successful API response. | Contains `userId`, `name`, and `email` only. |
+
+### Data Model
+
+This capability adds the `users` table; there are no user relationships required by the login operation.
+
+| Table | Column | Type | Required | Constraint / relationship |
+|---|---|---|---|---|
+| `users` | `id` | UUID | Yes | Primary key; serialized as `userId` Guid string. |
+| `users` | `name` | TEXT | Yes | Public display name returned by login. |
+| `users` | `email` | TEXT | Yes | Unique; used to locate the existing user. |
+| `users` | `password` | TEXT | Yes | Development only: a manual local seed row may store a plain password. It must not be placed in source-controlled seed data or used in production. |
+| `users` | `created_at` | TIMESTAMPTZ | Yes | UTC creation timestamp. |
+| `users` | `updated_at` | TIMESTAMPTZ | Yes | UTC last-update timestamp. |
+
+**Password storage decision:** For the development build, use a single manually provisioned local-only row with a plain password, as permitted by the feature brief; do not document or commit a literal credential. Production must replace this with a one-way password hash (for example, a `password_hash` column) and verify submitted passwords against that hash. The API response never includes either representation.
+
+### Sequence Flows
+
+**Checkout sign-in and return**
+
+1. The customer selects `Login Now` on checkout.
+2. The FE navigates to `/login?returnTo=%2Fcheckout`.
+3. `AppShell` renders the shared header and no footer; `LoginPage` renders the form.
+4. The customer enters email and password. Empty fields or an invalid email shape show inline validation and do not call the API.
+5. On submit, the page shows loading feedback and disables the Login button.
+6. `authApi` sends `{ "email": "…", "password": "…" }` to the Vite proxy at `/api/v1/auth/login`.
+7. `AuthController` validates the request, `AuthService` asks `UserRepository` to verify the existing user in Postgres, and the API returns the public user DTO.
+8. The FE saves exactly `{ userId, name, email }` in local storage, updates `AuthSlice`, and navigates to `/checkout`.
+
+**Direct sign-in**
+
+1. A customer navigates directly to `/login` without `returnTo`.
+2. The same form validation and API verification run.
+3. On success, the FE persists the profile and navigates to `/`.
+
+**Invalid credentials**
+
+1. The request is structurally valid but the email is unknown or the password does not match.
+2. The API returns the same generic 401 status and body in both cases.
+3. The FE displays an inline invalid-credentials error, stays on `/login`, and does not update the local session.
+
+**Malformed input**
+
+1. The FE blocks empty fields and malformed email shape without sending a request.
+2. If a malformed request reaches the API, `LoginRequestValidator` returns 400 before `AuthService` or the database is called.
+
+### Contracts and Invariants
+
+**The FE may rely on**
+
+- A successful login returns exactly the public user identity fields `userId`, `name`, and `email`.
+- A successful response contains no password, password hash, or token.
+- Unknown email and wrong password have the same generic 401 response.
+- Client-side empty/malformed input does not submit; submitting valid-shaped input shows loading and disables the button until completion.
+- Checkout-origin login returns to `/checkout`; direct login returns to `/`.
+- Refresh rehydrates the minimal profile from local storage, but no backend refresh or authorization is implied.
+
+**The API may rely on**
+
+- The login request is anonymous and contains `email` and `password`.
+- Credential verification applies only to existing rows; this endpoint never registers or mutates a user.
+- Malformed email or missing credentials fail with 400 before user verification.
+- A successful response contains public profile fields only; invalid credentials never return user data.
+
+### Traceability
+
+| Scenario | Component | Endpoint |
+|---|---|---|
+| `Login Page — Open login from checkout` | `LoginPage` | None — client-side route transition |
+| `Login Page — Render the login page` | `LoginPage` | None — client-side rendering |
+| `Login Page — Require both login fields` | `LoginPage` | None — client-side validation |
+| `Login Page — Reject an email value with an invalid shape` | `LoginPage` | None — client-side validation |
+| `Login Page — Show a loading state while signing in` | `LoginPage` | `POST /api/v1/auth/login` |
+| `Login Page — Return to checkout after successful sign-in from checkout` | `LoginPage` | `POST /api/v1/auth/login` |
+| `Login Page — Go to the landing page after direct successful sign-in` | `LoginPage` | `POST /api/v1/auth/login` |
+| `Login Page — Show an inline error for rejected credentials` | `LoginPage` | `POST /api/v1/auth/login` |
+| `Login API — Return the existing user for correct credentials` | `AuthService` | `POST /api/v1/auth/login` |
+| `Login API — Reject an email that is not associated with a user` | `AuthService` | `POST /api/v1/auth/login` |
+| `Login API — Reject an incorrect password` | `AuthService` | `POST /api/v1/auth/login` |
+| `Login API — Reject malformed email input` | `LoginRequestValidator` | `POST /api/v1/auth/login` |
+| `Login API — Reject missing credential fields` | `LoginRequestValidator` | `POST /api/v1/auth/login` |
+
+### FE Architecture Notes
+
+| Concern | Architecture decision |
+|---|---|
+| Route and shell | Add `/login`; reuse the shared `AppShell` header and theme, and suppress the footer only on this route. Checkout remains a separate shell exception. |
+| Login page | Place the page at `frontend/src/pages/LoginPage.tsx`; use email then password fields, a loading/disabled submit state, and inline validation/API errors. |
+| Auth query | Place the RTK Query mutation in `frontend/src/api/authApi.ts`; use the relative `/api/v1/auth/login` URL through the existing Vite proxy. |
+| Session state | Keep `{ userId, name, email }` in the existing Redux auth slice and persist/hydrate the same minimal object in local storage. Do not store credentials, password data, or a token. |
+| Return marker | Checkout's `Login Now` action routes to `/login?returnTo=%2Fcheckout`; after success, use `/checkout` only for this known marker and `/` otherwise. |
+| Wordmark | Reuse the theme gradient and preserve the template token spelling `stylishlisy`; fill it at runtime as specified by the FE story. |
+| Login action | Wire checkout's `Login Now` action to `/login?returnTo=%2Fcheckout`; it must be interactive for this flow. |
+
+### Reuse Note
+
+The new elements are the login page, login API mutation, `LoginRequestDto`, `LoginResponseDto`, request validator, auth service/repository path, users table, and frontend-only profile persistence. Reuse the existing `AppShell`, site header, route handling, Redux Toolkit store, Vite proxy, and theme gradient/button styling. No token, backend session, bag endpoint, or checkout business logic is added by the login capability.
+
+### Compatibility Note
+
+The current Login brief's FE-only bag is the active persistence decision for this build. The earlier Option B bag section above and its API contract below are retained as historical design material, not active endpoints. The separate Add to Bag story still describes BE persistence and should be aligned before implementation.
+
+### Open Questions
+
+- What runtime value should replace the exact wordmark token `stylishlisy` for a customer who has not signed in yet?
+- What exact validation-error copy should the form display?
+- After rejected credentials, should the email and password fields be cleared or retain their values?

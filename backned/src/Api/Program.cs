@@ -26,6 +26,8 @@ builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductCatalogRepository, ProductCatalogRepository>();
 builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<FluentValidation.IValidator<CategoryResponseDto>,
     Kartly.Api.Dtos.CategoryResponseDtoValidator>();
 builder.Services.AddScoped<FluentValidation.IValidator<ProductResponseDto>,
@@ -36,6 +38,10 @@ builder.Services.AddScoped<FluentValidation.IValidator<ProductListResponseDto>,
     Kartly.Api.Dtos.ProductListResponseDtoValidator>();
 builder.Services.AddScoped<FluentValidation.IValidator<ProductListRequestDto>,
     Kartly.Api.Dtos.ProductListRequestDtoValidator>();
+builder.Services.AddScoped<FluentValidation.IValidator<LoginRequestDto>,
+    Kartly.Api.Dtos.LoginRequestDtoValidator>();
+builder.Services.AddScoped<FluentValidation.IValidator<LoginResponseDto>,
+    Kartly.Api.Dtos.LoginResponseDtoValidator>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

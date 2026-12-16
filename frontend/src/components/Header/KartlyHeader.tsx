@@ -2,11 +2,16 @@ import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SearchIcon from "@mui/icons-material/Search";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
+import { Link as RouterLink } from "react-router-dom";
+import { useAppSelector } from "../../store/hooks";
+import { selectBagItemCount } from "../../store/bagSlice";
 import "./KartlyHeader.scss";
 
 const categories = ["MEN", "WOMEN", "KIDS", "HOME", "BEAUTY", "GENZ"];
 
 function KartlyHeader() {
+  const itemCount = useAppSelector(selectBagItemCount);
+
   return (
     <header className="kartly-header" aria-label="Kartly header">
       <div className="kartly-header__content">
@@ -38,10 +43,21 @@ function KartlyHeader() {
             <FavoriteBorderIcon aria-hidden="true" />
             <span>Wishlist</span>
           </div>
-          <div className="kartly-header__tool">
-            <ShoppingBagOutlinedIcon aria-hidden="true" />
+          <RouterLink
+            to="/checkout"
+            className="kartly-header__tool kartly-header__bag-link"
+            aria-label={`Bag${itemCount > 0 ? `, ${itemCount} items` : ""}`}
+          >
+            <span className="kartly-header__bag-icon">
+              <ShoppingBagOutlinedIcon aria-hidden="true" />
+              {itemCount > 0 ? (
+                <span className="kartly-header__bag-count" aria-hidden="true">
+                  {itemCount}
+                </span>
+              ) : null}
+            </span>
             <span>Bag</span>
-          </div>
+          </RouterLink>
         </div>
       </div>
     </header>

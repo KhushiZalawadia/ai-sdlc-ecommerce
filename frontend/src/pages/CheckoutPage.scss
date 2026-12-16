@@ -1,0 +1,438 @@
+.checkout-page {
+  min-height: 100vh;
+  background: #fff;
+  color: #282c3f;
+}
+
+.checkout-page__topbar {
+  position: relative;
+  display: grid;
+  min-height: 74px;
+  grid-template-columns: 1fr minmax(0, 460px) 1fr;
+  align-items: center;
+  border-bottom: 1px solid #f1f1f3;
+  padding: 0 clamp(20px, 4vw, 58px);
+}
+
+.checkout-page__logo {
+  justify-self: start;
+}
+
+.checkout-page__logo.kartly-header__logo {
+  color: #ef168e;
+}
+
+.checkout-page__topbar-spacer {
+  width: 100%;
+}
+
+.checkout-page__layout {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 34px 16px 48px;
+}
+
+.checkout-page__main-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.checkout-page__side-column {
+  border-left: 1px solid #eeeef0;
+  padding-left: 16px;
+}
+
+.checkout-page__delivery {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid #ece1ee;
+  border-radius: 4px;
+  padding: 14px 16px;
+  background: #fbf7fc;
+
+  h2 {
+    margin: 0;
+    color: #282c3f;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.checkout-page .MuiButton-root.checkout-page__outline-button {
+  min-width: 128px;
+  border-color: #a63cac;
+  color: #a63cac;
+  font-size: 12px;
+  font-weight: 700;
+
+  &:disabled {
+    border-color: #a63cac;
+    color: #a63cac;
+    opacity: 1;
+  }
+}
+
+.checkout-page__selection-toolbar {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px;
+}
+
+.checkout-page__selected-count {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  color: #282c3f;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.checkout-page .MuiCheckbox-root.checkout-page__select-all {
+  margin-right: 4px;
+  color: #a63cac;
+
+  &.Mui-checked,
+  &.MuiCheckbox-indeterminate {
+    color: #a63cac;
+  }
+}
+
+.checkout-page .MuiButton-root.checkout-page__toolbar-action {
+  min-width: 74px;
+  border-right: 1px solid #d6d6d8;
+  border-radius: 0;
+  color: #535766;
+  font-size: 12px;
+  font-weight: 700;
+
+  &:last-child {
+    border-right: 0;
+  }
+
+  &:disabled {
+    color: #535766;
+    opacity: 1;
+  }
+}
+
+.checkout-page__items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkout-page__login-banner {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #ececf0;
+  border-radius: 4px;
+  padding: 12px;
+
+  p {
+    flex: 1;
+    margin: 0;
+    color: #282c3f;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  button {
+    color: #a63cac;
+    font-size: 12px;
+    font-weight: 700;
+
+    &:disabled {
+      color: #a63cac;
+      opacity: 1;
+    }
+  }
+}
+
+.checkout-page__login-avatars {
+  display: flex;
+  min-width: 72px;
+  align-items: center;
+
+  .MuiAvatar-root {
+    width: 38px;
+    height: 38px;
+    margin-left: -9px;
+    border: 2px solid #fff;
+    background: linear-gradient(135deg, #ead7ef, #c9a9d2);
+    color: #6a3d67;
+    font-size: 10px;
+    font-weight: 700;
+
+    &:first-child {
+      margin-left: 0;
+    }
+  }
+}
+
+.checkout-page__panel {
+  padding: 8px 0 0;
+}
+
+.checkout-page__section-label {
+  margin: 0 0 14px;
+  color: #535766;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.checkout-page__coupon-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    color: #282c3f;
+  }
+
+  strong {
+    flex: 1;
+    color: #282c3f;
+    font-size: 14px;
+  }
+
+  .MuiButton-root {
+    min-width: 72px;
+    border: 1px solid #a63cac;
+    border-radius: 2px;
+    color: #a63cac;
+    font-size: 12px;
+    font-weight: 700;
+
+    &:disabled {
+      border-color: #a63cac;
+      color: #a63cac;
+      opacity: 1;
+    }
+  }
+}
+
+.checkout-page__login-offer {
+  margin: 12px 0 16px 32px;
+  color: #535766;
+  font-size: 13px;
+
+  span {
+    color: #a63cac;
+    font-weight: 700;
+  }
+}
+
+.checkout-page__divider {
+  height: 1px;
+  margin: 18px 0;
+  background: #f0f0f2;
+}
+
+.checkout-page__donation-heading {
+  display: flex;
+  align-items: center;
+  margin: -4px 0 8px;
+
+  strong {
+    color: #282c3f;
+    font-size: 13px;
+  }
+
+  .MuiCheckbox-root {
+    margin-left: -9px;
+    color: #777980;
+
+    &.Mui-disabled {
+      color: #777980;
+    }
+  }
+}
+
+.checkout-page__donation-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.checkout-page .MuiButton-root.checkout-page__donation-chip {
+  min-width: 58px;
+  border: 1px solid #dedee2;
+  border-radius: 18px;
+  color: #282c3f;
+  font-size: 12px;
+  font-weight: 700;
+
+  &:disabled {
+    border-color: #dedee2;
+    color: #282c3f;
+    opacity: 1;
+  }
+}
+
+.checkout-page .MuiButton-root.checkout-page__know-more {
+  margin: 8px 0 0 -8px;
+  color: #a63cac;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+
+  &:disabled {
+    color: #a63cac;
+    opacity: 1;
+  }
+}
+
+.checkout-page__price-row,
+.checkout-page__total-row {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #535766;
+  font-size: 13px;
+
+  .MuiTypography-root {
+    font-size: inherit;
+  }
+
+  .MuiButton-root {
+    min-width: 0;
+    padding: 0;
+    color: #a63cac;
+    font-size: 13px;
+    text-transform: none;
+
+    &:disabled {
+      color: #a63cac;
+      opacity: 1;
+    }
+  }
+}
+
+.checkout-page__discount-value {
+  color: #11a89a;
+}
+
+.checkout-page .MuiButton-root.checkout-page__know-more-inline {
+  min-width: 0;
+  margin-left: 4px;
+  font-weight: 700;
+}
+
+.checkout-page__total-row {
+  min-height: 45px;
+  margin-top: 6px;
+  border-top: 1px solid #ededf0;
+  color: #282c3f;
+  font-size: 14px;
+}
+
+.checkout-page__terms {
+  margin: 4px 0 10px;
+  color: #535766;
+  font-size: 12px;
+  line-height: 1.5;
+
+  span {
+    color: #a63cac;
+    font-weight: 700;
+  }
+}
+
+.checkout-page .MuiButton-root.checkout-page__place-order {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 2px;
+  background: linear-gradient(125deg, #a63cac 30%, #df49d8 60%, #c05ee8 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+
+  &:disabled {
+    background: linear-gradient(125deg, #a63cac 30%, #df49d8 60%, #c05ee8 100%);
+    color: #fff;
+    opacity: 1;
+  }
+}
+
+.checkout-page__notice {
+  margin-bottom: 4px;
+}
+
+.checkout-page__empty,
+.checkout-page__state {
+  display: flex;
+  min-height: 55vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+}
+
+.checkout-page__empty-title {
+  margin: 0;
+  color: #282c3f;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.checkout-page .MuiButton-root.checkout-page__primary-button {
+  min-height: 42px;
+  background: linear-gradient(125deg, #a63cac 30%, #df49d8 60%, #c05ee8 100%);
+  color: #fff;
+  font-weight: 700;
+}
+
+@media (max-width: 899px) {
+  .checkout-page__side-column {
+    border-top: 1px solid #eeeef0;
+    border-left: 0;
+    padding: 20px 0 0;
+  }
+
+  .checkout-page__layout {
+    padding-top: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .checkout-page__topbar {
+    min-height: 64px;
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    padding: 0 14px;
+  }
+
+  .checkout-page__selection-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .checkout-page__delivery {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .checkout-page__login-banner {
+    flex-wrap: wrap;
+  }
+
+  .checkout-page__login-banner p {
+    flex-basis: calc(100% - 100px);
+  }
+}

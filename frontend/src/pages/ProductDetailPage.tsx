@@ -6,27 +6,16 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import StarIcon from "@mui/icons-material/Star";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import { useGetProductDetailQuery } from "../hooks/useGetProductDetailQuery";
+import { useBag } from "../hooks/useBag";
+import { getRequiredProductOptionGroups } from "../utils/productOptions";
+import { useAppDispatch } from "../store/hooks";
+import { showBagToast } from "../store/bagSlice";
 import "./ProductDetailPage.scss";
 
-const apparelCategoryNames = new Set([
-  "Kids Wear",
-  "Men's Footwear",
-  "Women's Footwear",
-  "Office Wear",
-  "Men's Ethnic Wear",
-  "Men's Activewear",
-  "Women's Activewear",
-  "Ethnic Wear",
-  "Casual Wear",
-  "Western Wear",
-  "Sportswear",
-  "Loungewear",
-  "Size-Inclusive Styles",
-  "Inclusive Styles",
-]);
+type OptionGroup = "color" | "size";
 
 function isGuid(value: string | undefined): value is string {
   return value !== undefined &&
@@ -60,7 +49,39 @@ function ProductDetailPage() {
     color?: string;
     size?: string;
   }>({ productId: "" });
+  const [optionErrors, setOptionErrors] = useState({
+    color: false,
+    size: false,
+  });
+  const [shakingGroups, setShakingGroups] = useState({
+    color: false,
+    size: false,
+  });
+  const [addedToBag, setAddedToBag] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const shakeTimers = useRef<Record<OptionGroup, number | undefined>>({
+    color: undefined,
+    size: undefined,
+  });
+  const dispatch = useAppDispatch();
+  const { addProduct, isAdding } = useBag();
   const validProductId = isGuid(productId);
+  useEffect(() => {
+    setSelection({ productId: productId ?? "" });
+    setOptionErrors({ color: false, size: false });
+    setShakingGroups({ color: false, size: false });
+    setAddedToBag(false);
+    setAddError(null);
+
+    return () => {
+      Object.values(shakeTimers.current).forEach((timerId) => {
+        if (timerId !== undefined) {
+          window.clearTimeout(timerId);
+        }
+      });
+    };
+  }, [productId]);
+
   const {
     currentData,
     isError,
@@ -162,13 +183,8 @@ function ProductDetailPage() {
   const product = currentData;
   const colors = product.colors ?? [];
   const sizes = product.sizes ?? [];
-  const hasOnlyOneSize =
-    sizes.length === 1 && sizes[0] === "One Size";
-  // Only apparel categories render sizes; non-apparel categories never show a size group.
-  const showSizes =
-    apparelCategoryNames.has(product.categoryName) &&
-    sizes.length > 0 &&
-    !hasOnlyOneSize;
+  const requiredGroups = getRequiredProductOptionGroups(product);
+  const showSizes = requiredGroups.requiredSize;
   const selectedColor =
     selection.productId === product.id ? selection.color : undefined;
   const selectedSize =
@@ -196,6 +212,62 @@ function ProductDetailPage() {
           ? current.size
           : undefined,
     }));
+    setOptionErrors((current) => ({ ...current, [option]: false }));
+    setShakingGroups((current) => ({ ...current, [option]: false }));
+    const timerId = shakeTimers.current[option];
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      shakeTimers.current[option] = undefined;
+    }
+  };
+
+  const shakeGroup = (group: OptionGroup) => {
+    setShakingGroups((current) => ({ ...current, [group]: true }));
+    const currentTimer = shakeTimers.current[group];
+    if (currentTimer !== undefined) {
+      window.clearTimeout(currentTimer);
+    }
+    shakeTimers.current[group] = window.setTimeout(() => {
+      setShakingGroups((current) => ({ ...current, [group]: false }));
+      shakeTimers.current[group] = undefined;
+    }, 400);
+  };
+
+  const handleAddToBag = async () => {
+    const missingColor =
+      requiredGroups.requiredColour && selectedColor === undefined;
+    const missingSize =
+      requiredGroups.requiredSize && selectedSize === undefined;
+    setOptionErrors({ color: missingColor, size: missingSize });
+    setAddError(null);
+
+    if (missingColor || missingSize) {
+      if (missingColor) {
+        shakeGroup("color");
+      }
+      if (missingSize) {
+        shakeGroup("size");
+      }
+      return;
+    }
+
+    const result = await addProduct(product, selectedColor, selectedSize);
+    if (!result.success) {
+      setAddError(result.message);
+      return;
+    }
+
+    setOptionErrors({ color: false, size: false });
+    setShakingGroups({ color: false, size: false });
+    setAddError(null);
+    setAddedToBag(true);
+    dispatch(
+      showBagToast(
+        result.alreadyAdded
+          ? `${product.name} quantity updated in your bag.`
+          : `${product.name} added to your bag.`,
+      ),
+    );
   };
 
   const fallbackImage = "/product-placeholder.svg";
@@ -310,15 +382,28 @@ function ProductDetailPage() {
             {product.inStock ? "In stock" : "Out of stock"}
           </Typography>
 
-          {colors.length > 0 ? (
+          {requiredGroups.requiredColour ? (
             <Box
               component="section"
-              className="product-detail-page__option-group"
+              className={`product-detail-page__option-group${
+                shakingGroups.color
+                  ? " product-detail-page__option-group--shake"
+                  : ""
+              }`}
               aria-label="Available colours"
             >
               <Typography component="h2" className="product-detail-page__option-title">
                 Colour
               </Typography>
+              {optionErrors.color ? (
+                <Typography
+                  component="p"
+                  className="product-detail-page__option-error"
+                  role="alert"
+                >
+                  Please select a colour.
+                </Typography>
+              ) : null}
               <Box className="product-detail-page__chips">
                 {colors.map((color, index) => (
                   <Chip
@@ -342,12 +427,25 @@ function ProductDetailPage() {
           {showSizes ? (
             <Box
               component="section"
-              className="product-detail-page__option-group"
+              className={`product-detail-page__option-group${
+                shakingGroups.size
+                  ? " product-detail-page__option-group--shake"
+                  : ""
+              }`}
               aria-label="Available sizes"
             >
               <Typography component="h2" className="product-detail-page__option-title">
                 Size
               </Typography>
+              {optionErrors.size ? (
+                <Typography
+                  component="p"
+                  className="product-detail-page__option-error"
+                  role="alert"
+                >
+                  Please select a size.
+                </Typography>
+              ) : null}
               <Box className="product-detail-page__chips">
                 {sizes.map((size, index) => (
                   <Chip
@@ -377,9 +475,17 @@ function ProductDetailPage() {
               type="button"
               variant="contained"
               className="product-detail-page__add-to-bag"
-              aria-disabled="true"
+              disabled={isAdding}
+              onClick={() => {
+                if (addedToBag) {
+                  navigate("/checkout");
+                  return;
+                }
+
+                void handleAddToBag();
+              }}
             >
-              Add to Bag
+              {addedToBag ? "GO TO BAG ->" : "ADD TO BAG"}
             </Button>
             <Button
               type="button"
@@ -390,6 +496,15 @@ function ProductDetailPage() {
               Wishlist
             </Button>
           </Box>
+          {addError ? (
+            <Typography
+              component="p"
+              className="product-detail-page__bag-error"
+              role="alert"
+            >
+              {addError}
+            </Typography>
+          ) : null}
 
           <Button
             type="button"

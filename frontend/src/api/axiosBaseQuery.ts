@@ -1,4 +1,4 @@
-import type { BaseQueryFn } from "@reduxjs/toolkit/query";
+import type { BaseQueryApi, BaseQueryFn } from "@reduxjs/toolkit/query";
 import axios, { type AxiosRequestConfig } from "axios";
 import axiosClient from "./axiosClient";
 
@@ -14,17 +14,38 @@ export interface AxiosBaseQueryError {
   data: unknown;
 }
 
+function getAccessToken(state: unknown): string | undefined {
+  if (typeof state !== "object" || state === null || !("auth" in state)) {
+    return undefined;
+  }
+
+  const auth = state.auth;
+  if (
+    typeof auth !== "object" ||
+    auth === null ||
+    !("accessToken" in auth)
+  ) {
+    return undefined;
+  }
+
+  return typeof auth.accessToken === "string"
+    ? auth.accessToken
+    : undefined;
+}
+
 const axiosBaseQuery: BaseQueryFn<
   AxiosBaseQueryArgs,
   unknown,
   AxiosBaseQueryError
-> = async ({ url, method = "get", data, params }) => {
+> = async ({ url, method = "get", data, params }, api: BaseQueryApi) => {
   try {
+    const token = getAccessToken(api.getState());
     const response = await axiosClient.request({
       url,
       method,
       data,
       params,
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
 
     return { data: response.data };

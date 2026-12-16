@@ -1,20 +1,21 @@
-# Kartly Header and Footer
+# Kartly E-commerce Architecture
 
 ## Scope
 
-This iteration defines the static Kartly header and footer rendered on the website. Both are client-side UI components mounted by the landing page. They display the content specified by the user stories and do not load content from an API or provide navigation behavior.
+This specification covers the Kartly header and footer, category and product browsing, product details, and the Add to Bag and bag-review capability. The header and footer are part of the shared application shell on all routes. Header and footer content remains static except that the Bag placeholder displays the live bag item count described below.
 
 ## Components
 
 | Component | Responsibility | Interactions |
 |---|---|---|
-| `LandingPage` | Provide the page context and mount the header and footer. | Renders `KartlyHeader` and `KartlyFooter`; makes no API requests for either component. |
-| `KartlyHeader` | Render the static brand, category, search, and shopping-tool placeholders defined by the header story. | Mounted by `LandingPage`; placeholders do not navigate or call an API. |
-| `KartlyFooter` | Render the static shopping and useful-link labels, customer policies, app badges, social icons, guarantee and return notices, popular searches, and bottom notices defined by the footer story. Adapt the layout to desktop, tablet, and mobile screen sizes. | Mounted by `LandingPage`; footer text items, app badges, and social icons have no destinations and do not navigate or call an API. |
+| `AppShell` | Provide the shared page frame and mount the header, routed page, and footer. | Wraps all routes; supplies shared Redux state to the header and bag components. |
+| `LandingPage` | Render the landing-page content inside the shared shell. | Mounted by `AppShell`; requests category data through `CategoryService`. |
+| `KartlyHeader` | Render the brand, category, search, and shopping-tool placeholders; display the bag item count. | Mounted by `AppShell`; reads `BagStateService`'s item-count selector. The Bag placeholder remains non-navigating unless a separate story changes that behavior. |
+| `KartlyFooter` | Render the static shopping and useful-link labels, customer policies, app badges, social icons, guarantee and return notices, popular searches, and bottom notices. Adapt the layout to desktop, tablet, and mobile screen sizes. | Mounted by `AppShell`; footer text items, app badges, and social icons have no destinations and do not navigate or call an API. |
 
 ## Data Model
 
-There is no persisted data model for these components. Header and footer content is static presentation content; there are no entities, database tables, relationships, or server-side state. Consequently, PostgreSQL keys, timestamps, and persistence constraints do not apply.
+Header and footer content is static presentation content, with the exception of the Bag counter, which reads the shared bag state defined in the Add to Bag capability below. The header and footer have no independent persisted model.
 
 Footer content includes the labels and notices specified in the story, including the online shopping and useful links groups, customer policies, app-store badges, social icons, the original-product and 14-day-return notices, popular-search items, contact notice, copyright notice, and company attribution. These are rendered without attaching destinations to the footer items. Social icons should visually match the design reference and follow the website's established icon conventions.
 
@@ -31,9 +32,10 @@ Footer content includes the labels and notices specified in the story, including
 
 ```mermaid
 flowchart LR
-    Visitor --> LandingPage
-    LandingPage --> KartlyHeader
-    LandingPage --> KartlyFooter
+    Visitor --> AppShell
+    AppShell --> KartlyHeader
+    AppShell --> LandingPage
+    AppShell --> KartlyFooter
     KartlyHeader --> HeaderContent["Static header placeholders"]
     KartlyFooter --> FooterContent["Static footer content"]
     KartlyHeader -. "no API calls" .-> NoAPI["No backend endpoint"]
@@ -513,3 +515,234 @@ flowchart LR
 ### Reuse Note
 
 This iteration adds **no new product rows**. The implementation changes only the products schema by adding the `description` column, performs one update to populate 440 existing descriptions, adds a read-only product-detail endpoint plus a DTO and repository/service/controller wiring, and adds the React detail page and detail-query module.
+
+## Add to Bag, Bag Counter, and Bag Review
+
+### Capability Summary
+
+The Add to Bag capability enables customers to add a product detail-page variant only after selecting the option groups required by that specific product, updates the shared header count, and opens a bag-review page at `/bag`. Guest bag data is persisted in the FE across refreshes. Authenticated customers have a corresponding backend-persisted bag as well as an FE-persisted copy; the BE remains authoritative for authenticated bag reads and writes. The feature adds no order placement, payment, shipping, tax, quantity-edit, removal, or Wishlist behavior.
+
+### Scope
+
+**In scope**
+
+- Validate colour and size selections against the individual product's supplied options and the apparel/non-apparel rule.
+- Show per-group red error text and a shake animation when a required selection is missing; clear each group's error when corrected.
+- Add one item on each successful Add to Bag action; adding the same selected variant again increments that line quantity by one.
+- Persist guest bags in FE local storage and authenticated customer bags in both FE local storage and the BE.
+- Expose authenticated bag `POST` and `GET` operations.
+- Drive the header Bag counter from the sum of bag-line quantities.
+- Show the success toast and change the product-page button label to `GO TO BAG ->`.
+- Render a bag-review page with the `BAG`, `ADDRESS`, `PAYMENT` stage bar, bag lines, and merchandise total.
+- Apply a deterministic `UPDATE` to existing product rows so at least one apparel product per apparel category is size-only; insert no product rows.
+- Reuse the shared application shell, header, button styling, existing product-detail option chips, and product API data.
+
+**Out of scope**
+
+- Guest bag persistence in the BE or any unauthenticated bag endpoint.
+- Order submission, payment, address capture, shipping, delivery estimates, coupon application, tax calculation, or platform fees.
+- Quantity editing, item removal, or functional Wishlist.
+- Changes to the existing category or product-detail read contracts.
+- Guest-to-account bag merge policy; that integration behavior belongs to the login story.
+
+### Option and Persistence Decision
+
+**Chosen option: Option B, BE-persisted bags for authenticated customers.** The accepted bag story requires a signed-in customer's bag to persist in both FE and BE, which Option A's no-endpoint/no-table constraint would contradict. Guest bags remain FE-only and survive refresh through local persistence. Authenticated bag snapshots also persist in the FE for refresh continuity, while a successful `GET /api/v1/bag` response replaces the FE snapshot with the backend bag. The login story owns account identity mapping and any guest-to-account merge behavior.
+
+### Assumptions
+
+- The authenticated principal has a customer UUID supplied by the approved login/JWT flow; bag endpoints require the `customer` role.
+- A successful Add to Bag action adds exactly one unit. The request does not accept a client-supplied quantity.
+- The same product with the same selected colour/size combination increments its existing line quantity by one.
+- A product's `colors` and `sizes` arrays are the source of truth; an option value not supplied by that product is invalid.
+- Apparel category classification follows the category mapping in the Product Detail Page story. Non-apparel has no size group; `["One Size"]` is a placeholder, not a required size.
+- Product currency is `INR` for the current seeded catalogue. Bag totals use each current product price multiplied by its quantity.
+- `addedAt` is the line's creation timestamp (`created_at`); incrementing an existing line does not reset that timestamp.
+- The API and database use the customer UUID from the login story; the exact identity table/foreign-key target must match that story rather than creating a duplicate identity model.
+- The stage labels are fixed as `BAG`, `ADDRESS`, and `PAYMENT`. Only the Bag stage has behavior in this feature.
+
+### Non-Functional Needs
+
+- No numeric latency or availability target for bag operations is specified; do not introduce a new SLA in implementation.
+- Guest add/read operations use local state and local storage and make no bag API request.
+- `GET /api/v1/bag` returns lines and aggregates in one database round trip; it must not use N+1 product lookups.
+- Backend bag reads and writes are scoped to the authenticated customer UUID; one customer's token cannot access another customer's bag.
+- The item count is derived from the sum of line quantities, not the number of button clicks.
+- FE refresh hydration must not show a previous product's option selection or a success state for an unsuccessful backend write.
+- The API returns optional selected option fields omitted when absent, never `null`, and `items` as an array, including for an empty bag.
+- Images in bag rows use their existing absolute product URLs; failed images use the existing product-image fallback.
+- Exact toast display duration, different-variant line grouping, and the direct empty-bag presentation are not specified and remain open.
+
+### Components
+
+| Component | Responsibility | Interactions |
+|---|---|---|
+| `ProductDetailPage` | Own detail-page option selections and Add to Bag / Go to Bag button state. | Uses the existing product-detail response; delegates option checks to `BagOptionValidator` and state changes to `BagStateService`. |
+| `BagOptionValidator` | Evaluate required groups per product before the add and produce the missing-group set. | Checks supplied `colors[]`, applicable apparel `sizes[]`, and selected values; it performs no network request. |
+| `BagStateService` | Provide the single FE item-count selector and coordinate guest/local state with authenticated bag API state. | Hydrates/persists FE state; calls `POST /api/v1/bag/items` and `GET /api/v1/bag` only for authenticated customers. |
+| `BagSlice` | Hold the guest bag in client state. | Available through the existing Redux store; authenticated bag data remains in the RTK Query cache rather than being duplicated in a second application slice. |
+| `KartlyHeader` | Display the shared bag item count in the Bag icon. | Reads `BagStateService`'s `itemCount`; does not compute its own count or add navigation behavior. |
+| `BagToastHost` | Render one global add-confirmation toast. | Mounted once by `AppShell`; receives success events from `BagStateService`. |
+| `BagPage` | Render the bag review route, item lines, summary, total, and continue-shopping action. | Reads local guest state or loads authenticated state with `GET /api/v1/bag`; renders `CheckoutStageBar`. |
+| `CheckoutStageBar` | Render reusable ordered stages `BAG`, `ADDRESS`, and `PAYMENT`. | `BagPage` marks `BAG` active; future stages are visual only and have no behavior in this feature. |
+| `OptionGroup` | Render supplied options, missing-selection text, and the shared shake state. | Receives one option group from `ProductDetailPage`; uses the reusable `option-group--shake` class. |
+| `BagController` | Expose authenticated bag add and read operations. | Handles `POST /api/v1/bag/items` and `GET /api/v1/bag`; delegates to `BagService`. |
+| `BagService` | Enforce customer ownership, product option rules, line increment behavior, and bag totals. | Uses `BagRepository` and the authenticated customer UUID; maps results to DTOs. |
+| `BagRepository` | Persist and query bag lines and related product display fields. | Writes `bag_items`; reads bag lines joined with `products` in one query for GET. |
+| `BagItem` | Persist one customer's selected product variant and quantity. | References one authenticated customer and one product. |
+| `BagResponseDto` / `BagLineDto` | Define the public bag and line response shapes. | Return product display fields, selected options when present, line quantity, `addedAt`, item count, total price, and currency. |
+| `ProductOptionSeedUpdate` | Set deterministic size-only examples in existing apparel products. | Updates only product option data; inserts no products and leaves non-apparel data unchanged. |
+
+### Data Model
+
+#### Bag persistence (Option B)
+
+The feature adds one PostgreSQL table, `bag_items`. A bag is associated with the authenticated customer through `customer_id`; guests are not stored in this table.
+
+| Table | Column | Type | Required | Constraint / relationship |
+|---|---|---|---|---|
+| `bag_items` | `id` | UUID | Yes | Primary key; line identifier. |
+| `bag_items` | `customer_id` | UUID | Yes | Foreign key to the customer identity established by the login story. |
+| `bag_items` | `product_id` | UUID | Yes | Foreign key to `products.id`. |
+| `bag_items` | `selected_colour` | TEXT | No | Optional; omitted from JSON when no colour is selected. |
+| `bag_items` | `selected_size` | TEXT | No | Optional; omitted from JSON when no size is selected. |
+| `bag_items` | `quantity` | INTEGER | Yes | Defaults to 1; must be greater than 0. No quantity-edit endpoint is in scope. |
+| `bag_items` | `created_at` | TIMESTAMPTZ | Yes | UTC creation time; response `addedAt`. |
+| `bag_items` | `updated_at` | TIMESTAMPTZ | Yes | UTC update time; updated when quantity changes. |
+
+Required indexes are an index on `product_id` for the product foreign key and an index beginning with `customer_id` for customer bag reads. The customer/product lookup also needs to locate a line with the same selected option combination so repeated adds can increment quantity. The exact unique-index implementation must respect nullable option columns and the PostgreSQL version; do not assume nullable columns compare equal in a conventional unique index.
+
+`GET /api/v1/bag` joins bag lines to `products` to obtain the current `name`, `image_url`, `price`, and `currency`. These are response fields, not duplicated snapshot columns in `bag_items`. `itemCount` is `SUM(quantity)` and `totalPrice` is `SUM(products.price * quantity)`.
+
+#### Independent product-option seed update
+
+The seed variation is independent of the bag-table migration. Rank existing products deterministically within each apparel category by `id`; for every third apparel product, update only `colors` to the database's empty-array representation. Preserve its sizes and all other fields. Leave non-apparel products unchanged, including their `["One Size"]` placeholder and colour options. With the existing 20 products per category, this yields at least one size-only item per apparel category. The operation is an `UPDATE` only; no product rows are inserted or deleted.
+
+### Sequence Flows
+
+**Add blocked**
+
+1. Customer selects `ADD TO BAG` on a loaded product detail page.
+2. `BagOptionValidator` evaluates only the groups supplied by that product and applicable to its category.
+3. If one or more required groups are unselected, the page displays red error text above each missing group and applies the shared shake class to each offending group.
+4. No bag mutation, API request, success toast, counter change, or button-label change occurs.
+5. Selecting a missing option clears that group's error and shake; the customer can retry Add to Bag.
+
+**Add succeeds**
+
+1. Customer selects `ADD TO BAG`; the FE confirms all required options are selected.
+2. For a guest, `BagStateService` adds one unit to the FE bag and persists the resulting bag to local storage.
+3. For an authenticated customer, `BagStateService` submits `productId` and selected options to `POST /api/v1/bag/items`; the API revalidates product existence and the per-product option rule before writing.
+4. When the mutation succeeds, the FE updates the shared bag state, FE persistence, and header counter from the returned line/count state.
+5. The button changes to `GO TO BAG ->`, all option errors/shakes clear, and `BagToastHost` shows the success toast.
+6. If the authenticated mutation fails, the FE does not display a success-shaped state or increment the header count.
+
+**Go to Bag**
+
+1. Customer selects `GO TO BAG ->`.
+2. The router changes to `/bag` without unmounting the shared app shell.
+3. The guest page renders from the FE-persisted bag; the authenticated page loads `GET /api/v1/bag` and reconciles the FE snapshot with the BE result.
+4. `BagPage` renders lines, merchandise total, and the reusable stage bar with `BAG` active; `ADDRESS` and `PAYMENT` remain visual-only.
+
+**Refresh survival**
+
+1. On refresh, FE state is hydrated from local storage for guests and signed-in customers.
+2. Guests continue from the hydrated FE bag without a backend request.
+3. Signed-in customers load `GET /api/v1/bag`; the authenticated BE response becomes the current bag state while the FE retains its persisted copy for refresh continuity.
+4. Guest-to-account merge behavior is not defined here and remains with the login story.
+
+### Contracts and Invariants
+
+**The FE may rely on**
+
+- A blocked add changes neither bag contents nor counter and shows no success toast.
+- A successful add contributes exactly one unit; repeated add of the same selected variant increments its quantity by one.
+- The header counter is the sum of all bag line quantities and comes from the shared bag-state selector.
+- Guest bag data survives refresh in local storage; authenticated bag data survives refresh in both FE persistence and the BE.
+- Checkout stage labels and order are exactly `BAG`, `ADDRESS`, `PAYMENT`; only `BAG` is active in this feature.
+- Optional `selectedColour` and `selectedSize` are omitted rather than serialized as `null`; bag `items` is always an array.
+
+**The API may rely on**
+
+- `POST /api/v1/bag/items` and `GET /api/v1/bag` are called only by authenticated customers.
+- The customer UUID comes from the validated JWT identity, not from a client-supplied request field.
+- Product option groups and offered values come from the persisted product and category data; the API does not trust FE validation.
+- `quantity` is increased by one per successful add and is always positive.
+
+### Traceability
+
+| Scenario | Component | Endpoint |
+|---|---|---|
+| `Add to Bag — Show the default Add to Bag label` | `ProductDetailPage` | None — local UI state. |
+| `Add to Bag — Block an add when colour is unselected for a product with both options` | `BagOptionValidator` | None — client validation stops before mutation. |
+| `Add to Bag — Block an add when size is unselected for a product with both options` | `BagOptionValidator` | None — client validation stops before mutation. |
+| `Add to Bag — Block an add when size is unselected for a size-only apparel product` | `BagOptionValidator` | None — client validation stops before mutation. |
+| `Add to Bag — Block an add when colour is unselected for a colour-only non-apparel product` | `BagOptionValidator` | None — client validation stops before mutation. |
+| `Add to Bag — Add a product with both required options selected` | `BagStateService` | `POST /api/v1/bag/items` for authenticated customers; guest uses local persistence. |
+| `Add to Bag — Add a size-only apparel product with its size selected` | `BagStateService` | `POST /api/v1/bag/items` for authenticated customers; guest uses local persistence. |
+| `Add to Bag — Add a colour-only non-apparel product with its colour selected` | `BagStateService` | `POST /api/v1/bag/items` for authenticated customers; guest uses local persistence. |
+| `Add to Bag — Add a product with no required options` | `BagStateService` | `POST /api/v1/bag/items` for authenticated customers; guest uses local persistence. |
+| `Add to Bag option feedback — Clear a colour error after colour selection` | `OptionGroup` | None — local UI state. |
+| `Add to Bag option feedback — Clear a size error after size selection` | `OptionGroup` | None — local UI state. |
+| `Add to Bag option feedback — Keep one value selected per option group` | `OptionGroup` | None — local UI state. |
+| `Bag feedback — Confirm a newly added product` | `BagStateService` | `POST /api/v1/bag/items` for authenticated customers; guest uses local persistence. |
+| `Bag feedback — Increase quantity when the same selected variant is added again` | `BagService` | `POST /api/v1/bag/items`. |
+| `Go to Bag — Navigate from a successfully added product` | `BagPage` | `GET /api/v1/bag` for authenticated customers; guest uses local persistence. |
+| `Bag review — View the three-stage checkout header` | `CheckoutStageBar` | None — local presentation. |
+| `Bag review — View the products and bag total` | `BagPage` | `GET /api/v1/bag` for authenticated customers; guest uses local persistence. |
+| `Continue shopping — Return from checkout to shopping` | `BagPage` | None — client-side route behavior. |
+| `Continue shopping — Restore a guest bag after a page refresh` | `BagStateService` | None — local storage. |
+| `Continue shopping — Keep a signed-in user's bag in frontend and backend persistence` | `BagStateService` | `GET /api/v1/bag`. |
+| `Product detail recovery — Retry a failed detail request` | `ProductDetailService` | `GET /api/v1/products/{productId}`. |
+| `Product detail recovery — Keep the image fallback when the image fails` | `ProductImage` | `GET /api/v1/products/{productId}`. |
+| `Seeded product option variation — Provide size-only apparel examples in every apparel category` | `ProductOptionSeedUpdate` | None — deterministic database `UPDATE`. |
+| `Seeded product option variation — Preserve non-apparel colour-only options` | `ProductOptionSeedUpdate` | None — deterministic database `UPDATE`. |
+| `Bag persistence — Persist a guest bag in the frontend` | `BagStateService` | None — local storage. |
+| `Bag persistence — Persist a signed-in user's bag in both places` | `BagService` | `POST /api/v1/bag/items`. |
+| `Bag persistence — Keep a signed-in user's bag private to that account` | `BagService` | `GET /api/v1/bag`. |
+
+### Main Flow
+
+```mermaid
+flowchart LR
+    ProductDetailPage --> BagOptionValidator
+    BagOptionValidator -->|missing option| OptionGroupError["Red error + shared shake class"]
+    BagOptionValidator -->|valid| BagStateService
+    BagStateService -->|guest| LocalStorage["FE local storage"]
+    BagStateService -->|signed-in POST| BagController
+    BagController --> BagService
+    BagService --> BagRepository
+    BagRepository --> Postgres["Postgres bag_items + products"]
+    BagStateService --> KartlyHeader["Shared header count"]
+    BagStateService --> BagToastHost
+    ProductDetailPage -->|GO TO BAG -> /bag| BagPage
+    BagPage -->|signed-in GET| BagController
+    BagPage -->|guest read| LocalStorage
+    BagPage --> CheckoutStageBar["BAG / ADDRESS / PAYMENT"]
+```
+
+### FE Architecture Notes
+
+| Concern | Architecture decision |
+|---|---|
+| Shared state/provider | Follow the repository's Redux Toolkit convention for shared cart/auth state; do not introduce a React Context for global bag state. The existing Redux `Provider` wraps `AppShell` and all routes. |
+| Guest persistence | Persist the guest `BagSlice` to browser local storage and hydrate it before rendering the counter or bag page. No guest bag request is sent to the BE. |
+| Signed-in persistence | Persist the RTK Query bag cache for FE refresh continuity and use RTK Query for authenticated GET/POST. A successful `GET /api/v1/bag` response replaces the cached snapshot; do not duplicate it in `BagSlice`. |
+| Single counter source | `BagStateService.selectBagItemCount` is the single selector consumed by `KartlyHeader`; it sums quantities from the active guest or authenticated bag state. Components do not increment their own counters. |
+| Toast | Mount one `BagToastHost` once inside `AppShell`, below the persistent header. Position it at the upper-right beneath the header, with the dark background and bold white text shown in the reference. Exact auto-dismiss duration remains undecided. |
+| Shake | Define one reusable `.option-group--shake` class in the shared SCSS and apply it to each group missing a required selection. Error text is rendered immediately above that group's chips. |
+| Bag route | Use public route `/bag` for the current bag review stage. `GO TO BAG ->` navigates there. |
+| Stage bar | Create reusable `CheckoutStageBar`; it renders `BAG`, `ADDRESS`, `PAYMENT` in order. Only `BAG` has active behavior in this feature. |
+| Header/footer shell | Reuse `AppShell`, `KartlyHeader`, and `KartlyFooter` on `/bag` and existing routes; header reads the shared count. |
+| Existing product detail page | Reuse existing product-detail page, option chips, product query, and button styling. The earlier disabled Add to Bag requirement is superseded by this capability; Wishlist remains non-functional. |
+
+### Reuse Note
+
+New elements are bag state/persistence, per-product option validation, bag APIs for authenticated customers, `BagPage`, `BagToastHost`, `CheckoutStageBar`, and the option-group shake state. Reuse the existing product detail page and options, shared `AppShell` and header/footer, existing button styling, Redux Provider/store, RTK Query transport, product DTO data, and product image fallback.
+
+### Open Questions
+
+- What is the approved toast auto-dismiss duration?
+- Should two lines for the same product with different selected options be separate bag lines? The current story only confirms quantity increment for an identical selected variant.
+- What should `/bag` display when opened directly with an empty bag?
+- Does the story's "Filter action" refer to selecting colour/size chips, or is a separate detail-page filter intended?

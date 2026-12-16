@@ -1,0 +1,41 @@
+.bag-toast {
+  position: fixed;
+  z-index: 1400;
+  top: 88px;
+  right: clamp(16px, 4vw, 48px);
+  max-width: min(360px, calc(100vw - 32px));
+  border: 1px solid #edc5ec;
+  border-radius: 8px;
+  padding: 14px 18px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(74, 30, 78, 0.18);
+  color: #713079;
+  font-size: 14px;
+  font-weight: 600;
+  animation: bag-toast-appear 220ms ease-out both,
+    bag-toast-disappear 260ms ease-in 2.7s forwards;
+}
+
+@keyframes bag-toast-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bag-toast-disappear {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bag-toast {
+    animation: none;
+  }
+}

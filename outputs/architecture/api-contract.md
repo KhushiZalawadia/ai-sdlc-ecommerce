@@ -1,6 +1,6 @@
-# Kartly Header and Footer API Contract
+# Kartly E-commerce API Contract
 
-No API contract is required for the header or footer in this iteration. This no-endpoint statement applies to header/footer only: their content is static, is rendered by the client, and requires no server data or state. Footer text items, app badges, and social icons have no destinations and do not navigate.
+No API contract is required for the static header/footer content. The Bag counter is the exception: it reads the bag state described under Add to Bag below. Footer text items, app badges, and social icons have no destinations and do not navigate.
 
 | Endpoint | Method | Path | Auth | Request | Response | Errors |
 |---|---|---|---|---|---|---|
@@ -268,3 +268,114 @@ No error response contains database details, stack traces, or a success-shaped p
 **Data-access invariant**
 
 - The repository retrieves the product and joins `Category.name` in one bounded query. It performs no per-field or per-option queries and maps the result to `ProductResponseDto` only.
+
+## Add to Bag and Bag Review — Option B
+
+Authenticated customers use the BE-persisted bag API. Guest bags remain FE-only; guests do not call either endpoint. Both endpoints require a valid JWT bearer token with the `customer` role. The customer identity is taken from the validated token, never from request JSON.
+
+| Method | Path | Body | Response | Errors |
+|---|---|---|---|---|
+| POST | `/api/v1/bag/items` | Required `productId: Guid`; optional `selectedColour: string` and `selectedSize: string`. `quantity` is not accepted; each successful request adds one unit. | `201 Created` with `BagLineDto` for a new line; `200 OK` with the updated `BagLineDto` when the same product and option combination already exists and its quantity is incremented. | `400` malformed product id, missing required option, or an option value not supplied by the product; `401` missing/invalid token; `403` token lacks `customer` role; `404` valid product id not found. |
+| GET | `/api/v1/bag` | None. | `200 OK` with `BagResponseDto`; empty bags return `items: []`, `itemCount: 0`, `totalPrice: 0`, and `currency: "INR"`. | `401` missing/invalid token; `403` token lacks `customer` role; `500` unexpected persistence failure. |
+
+### POST Request
+
+```json
+{
+  "productId": "d56b2d8e-0a8e-43c7-b07f-bc10baf3bde9",
+  "selectedColour": "Blue",
+  "selectedSize": "M"
+}
+```
+
+`selectedColour` and `selectedSize` are omitted when not selected; they are never sent as `null`. The service derives the authenticated customer UUID from the token. No guest identifier or client-supplied customer id is accepted.
+
+### BagLineDto
+
+| Field | Type | Required | Nullable | Notes |
+|---|---|---|---|---|
+| `id` | Guid string | Yes | No | Bag-line identifier. |
+| `productId` | Guid string | Yes | No | Existing product identifier. |
+| `name` | string | Yes | No | Current product name from `products`. |
+| `image` | string | Yes | No | Current absolute product image URL from `products.image_url`. |
+| `price` | number | Yes | No | Current product price. |
+| `currency` | string | Yes | No | Current product currency; seeded catalogue uses `INR`. |
+| `selectedColour` | string | No | No | Omitted if no colour is selected. |
+| `selectedSize` | string | No | No | Omitted if no size is selected. |
+| `quantity` | integer | Yes | No | Positive quantity; each add request increases by one. |
+| `addedAt` | ISO-8601 UTC timestamp | Yes | No | Maps to the bag line's `created_at`; incrementing quantity does not reset it. |
+
+Example:
+
+```json
+{
+  "id": "47b1bbd0-76ad-4ca0-9976-75b59873bfe2",
+  "productId": "d56b2d8e-0a8e-43c7-b07f-bc10baf3bde9",
+  "name": "Printed Cotton T-Shirt",
+  "image": "https://cdn.example.com/products/d56b2d8e.jpg",
+  "price": 799.5,
+  "currency": "INR",
+  "selectedColour": "Blue",
+  "selectedSize": "M",
+  "quantity": 1,
+  "addedAt": "2026-12-16T12:00:00Z"
+}
+```
+
+### BagResponseDto
+
+| Field | Type | Required | Nullable | Notes |
+|---|---|---|---|---|
+| `items` | array of `BagLineDto` | Yes | No | Always an array and never `null`. |
+| `itemCount` | integer | Yes | No | Sum of all line quantities; not add-button click count. |
+| `totalPrice` | number | Yes | No | Sum of current product price multiplied by line quantity. No tax, shipping, coupon, or fee calculation. |
+| `currency` | string | Yes | No | `INR` for the current seeded catalogue. |
+
+Example:
+
+```json
+{
+  "items": [
+    {
+      "id": "47b1bbd0-76ad-4ca0-9976-75b59873bfe2",
+      "productId": "d56b2d8e-0a8e-43c7-b07f-bc10baf3bde9",
+      "name": "Printed Cotton T-Shirt",
+      "image": "https://cdn.example.com/products/d56b2d8e.jpg",
+      "price": 799.5,
+      "currency": "INR",
+      "selectedColour": "Blue",
+      "selectedSize": "M",
+      "quantity": 1,
+      "addedAt": "2026-12-16T12:00:00Z"
+    }
+  ],
+  "itemCount": 1,
+  "totalPrice": 799.5,
+  "currency": "INR"
+}
+```
+
+### Server-Side Option Validation
+
+`POST /api/v1/bag/items` re-reads the product and its category and enforces the product-specific option rule; FE validation is not trusted as a substitute.
+
+| Product option data | Required request selection |
+|---|---|
+| Non-empty `colors[]` | `selectedColour` must be supplied and match a product colour. |
+| Apparel `sizes[]` non-empty and not exactly `["One Size"]` | `selectedSize` must be supplied and match a product size. |
+| Non-apparel product | No size selection is required or accepted as a size group; `["One Size"]` is a placeholder. |
+| No applicable option groups | No option selection is required. |
+
+Apparel products may require size only or both size and colour; the catalogue invariant prohibits apparel colour-only products. No product rows are added by the seed variation. A rejected add does not change bag quantity.
+
+### Persistence, Query, and Error Invariants
+
+- Guest bags are persisted only in FE local storage; neither endpoint accepts unauthenticated access.
+- Authenticated bag lines are keyed to the customer UUID from JWT identity. A customer can read or mutate only their own lines.
+- `GET /api/v1/bag` retrieves line fields, joined product fields, `itemCount`, and `totalPrice` in one database round trip; it performs no N+1 queries.
+- The response uses current product name, image, price, and currency. No catalog display fields are duplicated in `bag_items`.
+- Optional selected option fields are omitted when absent; response arrays are always `[]` for an empty bag.
+- Errors use `{ "error": { "code": "STRING", "message": "STRING" } }` and never expose database details or stack traces.
+- No DELETE, quantity-edit, order, checkout-payment, address, shipping, tax, or coupon endpoint is defined in this feature.
+
+The precise grouping behavior for a different selected variant of an already-added product remains an open product decision; the contract does establish quantity increment for an identical product and option combination. Guest-to-account merge behavior and the account identity mapping are handled by the login story.

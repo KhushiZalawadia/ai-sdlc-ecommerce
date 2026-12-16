@@ -24,8 +24,18 @@ builder.Services.AddDbContext<CategoryDbContext>(options =>
 });
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IProductCatalogRepository, ProductCatalogRepository>();
+builder.Services.AddScoped<IProductCatalogService, ProductCatalogService>();
 builder.Services.AddScoped<FluentValidation.IValidator<CategoryResponseDto>,
     Kartly.Api.Dtos.CategoryResponseDtoValidator>();
+builder.Services.AddScoped<FluentValidation.IValidator<ProductResponseDto>,
+    Kartly.Api.Dtos.ProductResponseDtoValidator>();
+builder.Services.AddScoped<FluentValidation.IValidator<ProductDetailResponseDto>,
+    Kartly.Api.Dtos.ProductDetailResponseDtoValidator>();
+builder.Services.AddScoped<FluentValidation.IValidator<ProductListResponseDto>,
+    Kartly.Api.Dtos.ProductListResponseDtoValidator>();
+builder.Services.AddScoped<FluentValidation.IValidator<ProductListRequestDto>,
+    Kartly.Api.Dtos.ProductListRequestDtoValidator>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

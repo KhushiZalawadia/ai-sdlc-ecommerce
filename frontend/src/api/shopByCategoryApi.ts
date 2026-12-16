@@ -14,6 +14,8 @@ function isShopCategory(value: unknown): value is ShopCategory {
   }
 
   return (
+    "id" in value &&
+    typeof value.id === "string" &&
     "name" in value &&
     typeof value.name === "string" &&
     "image" in value &&

@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:5000
+@productId = 2ef53a45-ce34-8faf-e0b3-452ff04ddc4f
+
+### Get a seeded product detail
+GET {{baseUrl}}/api/v1/products/{{productId}}
+Accept: application/json
+
+### Malformed product id
+GET {{baseUrl}}/api/v1/products/not-a-guid
+Accept: application/json
+
+### Unknown product id
+GET {{baseUrl}}/api/v1/products/ffffffff-ffff-4fff-8fff-ffffffffffff
+Accept: application/json
